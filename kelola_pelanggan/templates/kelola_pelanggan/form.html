@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if pelanggan else "Tambah" }} Pelanggan - SIMON PLN{% endblock %}
+
+{% block content %}
+<h3 class="fw-bold mb-3">{{ "Edit Pelanggan" if pelanggan else "Tambah Pelanggan" }}</h3>
+
+<div class="card-stat" style="max-width: 560px;">
+    <form method="POST">
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">IDPEL</label>
+            {% if pelanggan %}
+                <input type="text" class="form-control" value="{{ pelanggan.id_pelanggan }}" disabled>
+                <div class="text-muted" style="font-size:12px;">IDPEL tidak bisa diubah setelah dibuat.</div>
+            {% else %}
+                <input type="text" name="id_pelanggan" class="form-control" required>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">Nama</label>
+            <input type="text" name="nama" class="form-control" value="{{ pelanggan.nama if pelanggan else '' }}" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">Alamat</label>
+            <input type="text" name="alamat" class="form-control" value="{{ pelanggan.alamat if pelanggan else '' }}">
+        </div>
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">Email</label>
+            <input type="email" name="email" class="form-control" value="{{ pelanggan.email if pelanggan else '' }}">
+        </div>
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">No. Telepon / WA</label>
+            <input type="text" name="no_telepon" class="form-control" placeholder="misal 6281234567890"
+                   value="{{ pelanggan.no_telepon if pelanggan else '' }}">
+        </div>
+        <div class="row">
+            <div class="col-6 mb-3">
+                <label class="form-label" style="font-size:13px;">Tarif</label>
+                <input type="text" name="tarip" class="form-control" placeholder="misal I3" value="{{ pelanggan.tarip if pelanggan else '' }}">
+            </div>
+            <div class="col-6 mb-3">
+                <label class="form-label" style="font-size:13px;">Daya (VA)</label>
+                <input type="number" step="any" name="daya" class="form-control" value="{{ pelanggan.daya if pelanggan else '' }}">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">Nominal Tagihan per Bulan (Rp)</label>
+            <input type="number" step="any" name="nominal_tagihan" class="form-control"
+                   value="{{ pelanggan.nominal_tagihan if pelanggan else '' }}" required>
+            <div class="text-muted" style="font-size:12px;">Nominal ini otomatis dipakai tiap kali tagihan bulanan baru digenerate.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">Jatuh Tempo Tiap Bulan (tanggal 1-31)</label>
+            <input type="number" min="1" max="31" name="tanggal_jatuh_tempo" class="form-control"
+                   value="{{ pelanggan.tanggal_jatuh_tempo if pelanggan else 20 }}" required>
+        </div>
+        {% if pelanggan %}
+        <div class="mb-3 form-check">
+            <input type="checkbox" name="aktif" class="form-check-input" id="aktifCheck" {% if pelanggan.aktif %}checked{% endif %}>
+            <label class="form-check-label" for="aktifCheck" style="font-size:13px;">
+                Pelanggan aktif (ikut ter-generate tagihan otomatis tiap bulan)
+            </label>
+        </div>
+        {% endif %}
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">{{ "Simpan Perubahan" if pelanggan else "Tambah Pelanggan" }}</button>
+            <a href="{{ url_for('kelola_pelanggan.index') }}" class="btn btn-outline-secondary">Batal</a>
+            {% if pelanggan %}
+            <button type="button" class="btn btn-outline-danger ms-auto"
+                    onclick="if (confirm('Yakin hapus pelanggan {{ pelanggan.nama }}? Seluruh riwayat pembayarannya juga ikut terhapus permanen dan TIDAK BISA dibatalkan.')) { document.getElementById('formHapusPelanggan').submit(); }">
+                Hapus Pelanggan
+            </button>
+            {% endif %}
+        </div>
+    </form>
+    {% if pelanggan %}
+    <form id="formHapusPelanggan" method="POST"
+          action="{{ url_for('kelola_pelanggan.hapus', idpel=pelanggan.id_pelanggan) }}">
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

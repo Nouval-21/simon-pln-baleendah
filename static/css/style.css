@@ -1,0 +1,253 @@
+:root {
+  --primary: #1091B4;
+  --secondary: #FDB515;
+  --success: #1FAA59;
+  --danger: #E4483E;
+  --bg-neutral: #F5F6FA;
+  --text-primary: #1E2A38;
+  --text-muted: #6B7684;
+  --border-color: #E4E7EC;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+body {
+  background-color: var(--bg-neutral);
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  color: var(--text-primary);
+}
+
+/* Sidebar -- fixed di kiri, tinggi penuh layar, scroll sendiri kalau isinya
+   lebih panjang dari layar (misal di layar kecil / menu makin banyak),
+   TIDAK ikut scroll bareng konten tengah. Bisa dilipat/ditutup lewat
+   class .collapsed (di-toggle pakai tombol hamburger di topbar). */
+.sidebar {
+  width: 260px;
+  height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #fff;
+  border-right: 1px solid var(--border-color);
+  z-index: 1000;
+  transition: transform 0.2s ease;
+}
+
+.sidebar.collapsed {
+  transform: translateX(-260px);
+}
+
+.sidebar .logo {
+  padding: 20px;
+}
+
+.sidebar .nav-link {
+  color: var(--text-primary);
+  padding: 10px 20px;
+  border-radius: 8px;
+  margin: 2px 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.sidebar .nav-link.active {
+  background-color: var(--primary);
+  color: #fff;
+}
+
+.sidebar .nav-link:hover:not(.active) {
+  background-color: var(--bg-neutral);
+}
+
+/* Wrapper konten utama (di sebelah kanan sidebar) -- diberi jarak kiri
+   selebar sidebar (karena sidebar sekarang position:fixed, gak lagi ikut
+   ngambil ruang lewat flexbox biasa), tinggi penuh layar, dibagi 2:
+   topbar (gak scroll) di atas, area konten (scroll sendiri) di bawah.
+   Saat sidebar dilipat (.expanded), jarak kirinya ikut hilang. */
+.main-content {
+  margin-left: 260px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: margin-left 0.2s ease;
+}
+
+.main-content.expanded {
+  margin-left: 0;
+}
+
+/* Tombol hamburger utama -- di dalam sidebar, deket logo */
+.sidebar-toggle-btn {
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sidebar-toggle-btn:hover {
+  background-color: var(--bg-neutral);
+}
+
+/* Tombol cadangan -- fixed di pojok kiri atas layar, defaultnya
+   disembunyikan, cuma muncul (.visible) saat sidebar sedang tertutup,
+   supaya tetap ada cara buka lagi sidebar-nya. */
+.sidebar-reopen-btn {
+  display: none;
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 1001;
+  border: 1px solid var(--border-color);
+  background: #fff;
+  font-size: 18px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--text-primary);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.sidebar-reopen-btn.visible {
+  display: block;
+}
+
+.sidebar-reopen-btn:hover {
+  background-color: var(--bg-neutral);
+}
+
+/* Topbar -- gak ikut scroll, selalu nempel di atas area kontennya sendiri. */
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid var(--border-color);
+  padding: 12px 24px;
+  flex-shrink: 0;
+}
+
+/* Area konten (di bawah topbar) -- ini SATU-SATUNYA bagian yang scroll. */
+.content-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+/* Cards */
+.card-stat {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  border: none;
+}
+
+.card-stat .icon-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bg-primary-soft { background-color: rgba(16, 145, 180, 0.12); color: var(--primary); }
+.bg-success-soft { background-color: rgba(31, 170, 89, 0.12); color: var(--success); }
+.bg-danger-soft  { background-color: rgba(228, 72, 62, 0.12); color: var(--danger); }
+.bg-secondary-soft { background-color: rgba(253, 181, 21, 0.15); color: #8a5b00; }
+
+/* Badge status */
+.badge-lunas {
+  background-color: rgba(31, 170, 89, 0.12);
+  color: var(--success);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badge-belum-lunas {
+  background-color: rgba(228, 72, 62, 0.12);
+  color: var(--danger);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Buttons */
+.btn-primary {
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+.btn-primary:hover {
+  background-color: #0c7a99;
+  border-color: #0c7a99;
+}
+
+.btn-secondary-yellow {
+  background-color: var(--secondary);
+  border-color: var(--secondary);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+/* Table */
+.table-custom thead {
+  background-color: var(--bg-neutral);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.table-custom td, .table-custom th {
+  vertical-align: middle;
+  padding: 12px;
+}
+
+/* Login page */
+.login-page {
+  background-color: var(--primary);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 40px;
+  width: 400px;
+}
+
+.d-flex.justify-content-end.align-items-center,
+form.d-flex,
+.filter-bar {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.table-custom {
+  min-width: 900px;
+}
+
+.table-responsive,
+.content-scroll {
+  overflow-x: auto;
+}
+
+.content-scroll > .p-4,
+.p-4.content-scroll {
+  max-width: 1400px;
+}
+
+.content-scroll h1:first-child,
+.content-scroll h2:first-child {
+  margin-top: 8px;
+  scroll-margin-top: 16px;
+}

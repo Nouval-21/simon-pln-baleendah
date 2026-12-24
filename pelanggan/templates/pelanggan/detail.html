@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}Detail Pelanggan - SIMON PLN{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Detail Pelanggan</h3>
+    <a href="{{ url_for('kelola_pelanggan.edit', idpel=pelanggan.id_pelanggan) }}" class="btn btn-primary">
+        ⚙️ Kelola Pelanggan
+    </a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card-stat">
+            <p class="fw-semibold mb-3">Informasi Pelanggan</p>
+            <p class="mb-1" style="font-size:14px;"><span class="text-muted">IDPEL:</span> {{ pelanggan.id_pelanggan }}</p>
+            <p class="mb-1" style="font-size:14px;"><span class="text-muted">Nama:</span> {{ pelanggan.nama }}</p>
+            <p class="mb-1" style="font-size:14px;"><span class="text-muted">Alamat:</span> {{ pelanggan.alamat or "-" }}</p>
+            <p class="mb-1" style="font-size:14px;"><span class="text-muted">Email:</span> {{ pelanggan.email or "-" }}</p>
+            <p class="mb-1" style="font-size:14px;"><span class="text-muted">No. Telepon/WA:</span> {{ pelanggan.no_telepon or "-" }}</p>
+            <p class="mb-2" style="font-size:14px;"><span class="text-muted">Tarif/Daya:</span> {{ pelanggan.tarip or "-" }} / {{ pelanggan.daya or "-" }}</p>
+            {% if status_terkini == "Lunas" %}
+                <span class="badge-lunas">● Lunas</span>
+            {% else %}
+                <span class="badge-belum-lunas">● {{ status_terkini }}</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card-stat">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <p class="fw-semibold mb-0">Ringkasan Pembayaran</p>
+                {% if daftar_tahun|length > 0 %}
+                <form method="GET" class="d-flex align-items-center gap-2">
+                    <label class="text-muted" style="font-size:13px;">Tahun:</label>
+                    <select name="tahun" class="form-select form-select-sm" style="width:110px" onchange="this.form.submit()">
+                        {% for th in daftar_tahun %}
+                        <option value="{{ th }}" {% if th == tahun_dipilih %}selected{% endif %}>{{ th }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+                {% endif %}
+            </div>
+            {% if tanggal_tercepat is not none %}
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="icon-circle bg-primary-soft">📅</div>
+                        <span class="text-muted" style="font-size:13px;">Tercepat Bayar</span>
+                    </div>
+                    <div class="fs-4 fw-semibold">Tanggal {{ tanggal_tercepat }}</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="icon-circle bg-danger-soft">📅</div>
+                        <span class="text-muted" style="font-size:13px;">Terlama Bayar</span>
+                    </div>
+                    <div class="fs-4 fw-semibold">Tanggal {{ tanggal_terlama }}</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="icon-circle bg-secondary-soft">💰</div>
+                        <span class="text-muted" style="font-size:13px;">Total Pembayaran</span>
+                    </div>
+                    <div class="fs-5 fw-semibold">Rp {{ "{:,.0f}".format(total_nominal_bayar).replace(",", ".") }}</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="icon-circle bg-info-soft">📊</div>
+                        <span class="text-muted" style="font-size:13px;">Rata-rata Pembayaran</span>
+                    </div>
+                    <div class="fs-5 fw-semibold">Rp {{ "{:,.0f}".format(rata_rata_bayar).replace(",", ".") }}</div>
+                </div>
+            </div>
+            {% if data_olap %}
+            <hr class="my-3">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="icon-circle bg-primary-soft">⚡</div>
+                        <span class="text-muted" style="font-size:13px;">Rata-rata Pemakaian (kWh)</span>
+                    </div>
+                    <div class="fs-5 fw-semibold">{{ "{:,.0f}".format(data_olap.avg_pemkwh).replace(",", ".") }} kWh</div>
+                    <div class="text-muted" style="font-size:12px;">dari {{ data_olap.jumlah_bulan }} bulan data</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="icon-circle bg-info-soft">⏱</div>
+                        <span class="text-muted" style="font-size:13px;">Rata-rata Jam Nyala</span>
+                    </div>
+                    <div class="fs-5 fw-semibold">{{ "{:,.0f}".format(data_olap.avg_jamnyala).replace(",", ".") }} jam</div>
+                    <div class="text-muted" style="font-size:12px;">dari {{ data_olap.jumlah_bulan }} bulan data</div>
+                </div>
+            </div>
+            {% endif %}
+            {% else %}
+            <p class="text-muted" style="font-size:13px;">
+                {% if daftar_tahun|length > 0 %}
+                Belum ada riwayat pembayaran Lunas di tahun {{ tahun_dipilih }}.
+                {% else %}
+                Belum ada riwayat pembayaran sama sekali untuk pelanggan ini.
+                {% endif %}
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+
+
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="card-stat">
+            <p class="fw-semibold mb-3">History Pembayaran {% if tahun_dipilih %}({{ tahun_dipilih }}){% endif %}</p>
+            <div class="table-responsive">
+                <table class="table table-custom mb-0">
+                    <thead>
+                        <tr><th>Bulan</th><th>Status</th><th>Tagihan</th><th>Tanggal Bayar</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for h in history %}
+                        <tr>
+                            <td>{{ h.bulan }}</td>
+                            <td>
+                                {% if h.status == "Lunas" %}
+                                    <span class="badge-lunas">● Lunas</span>
+                                {% else %}
+                                    <span class="badge-belum-lunas">● Belum Lunas</span>
+                                {% endif %}
+                            </td>
+                            <td>Rp {{ "{:,.0f}".format(h.tagihan).replace(",", ".") }}</td>
+                            <td>{{ h.tanggal_bayar.strftime("%d %b %Y") if h.tanggal_bayar else "-" }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">Belum ada riwayat pembayaran untuk tahun ini.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if data_olap %}
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="card-stat">
+            <p class="fw-semibold mb-3">History Pemakaian (kWh) {% if tahun_dipilih %}({{ tahun_dipilih }}){% endif %}</p>
+            <div class="table-responsive">
+                <table class="table table-custom mb-0">
+                    <thead>
+                        <tr><th>Bulan</th><th>Pemakaian (kWh)</th><th>Jam Nyala</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in data_olap.rows %}
+                        <tr>
+                            <td>{{ r.periode }}</td>
+                            <td>{{ "{:,.0f}".format(r.pemkwh).replace(",", ".") }}</td>
+                            <td>{{ r.jamnyala }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if grafik_labels|length > 0 %}
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card-stat">
+            <p class="text-muted mb-2" style="font-size:13px;">Riwayat Nominal &amp; Tanggal Pembayaran {% if tahun_dipilih %}({{ tahun_dipilih }}){% endif %}</p>
+            <canvas id="chartRiwayat" height="80"></canvas>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if data_olap %}
+<div class="row g-3 mt-1">
+    <div class="col-12">
+        <div class="card-stat">
+            <p class="text-muted mb-2" style="font-size:13px;">Riwayat Pemakaian kWh &amp; Jam Nyala {% if tahun_dipilih %}({{ tahun_dipilih }}){% endif %}</p>
+            <canvas id="chartOlap" height="80"></canvas>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if grafik_labels|length > 0 %}
+<script>
+    const grafikLabels = {{ grafik_labels|tojson }};
+    const grafikNominal = {{ grafik_nominal|tojson }};
+    const grafikTanggal = {{ grafik_tanggal|tojson }};
+
+    new Chart(document.getElementById('chartRiwayat'), {
+        type: 'line',
+        data: {
+            labels: grafikLabels,
+            datasets: [
+                {
+                    label: 'Nominal Dibayar (Rp)',
+                    data: grafikNominal,
+                    borderColor: '#1091B4',
+                    backgroundColor: 'rgba(16,145,180,0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    yAxisID: 'yNominal'
+                },
+                {
+                    label: 'Tanggal Bayar',
+                    data: grafikTanggal,
+                    borderColor: '#E67E22',
+                    backgroundColor: 'rgba(230,126,34,0.1)',
+                    fill: false,
+                    tension: 0.3,
+                    yAxisID: 'yTanggal'
+                }
+            ]
+        },
+        options: {
+            plugins: { legend: { display: true, position: 'bottom' } },
+            scales: {
+                yNominal: {
+                    type: 'linear',
+                    position: 'left',
+                    title: { display: true, text: 'Nominal (Rp)' }
+                },
+                yTanggal: {
+                    type: 'linear',
+                    position: 'right',
+                    min: 1,
+                    max: 31,
+                    title: { display: true, text: 'Tanggal' },
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% if data_olap %}
+<script>
+    new Chart(document.getElementById('chartOlap'), {
+        type: 'line',
+        data: {
+            labels: {{ data_olap.labels|tojson }},
+            datasets: [
+                {
+                    label: 'Pemakaian (kWh)',
+                    data: {{ data_olap.pemkwh|tojson }},
+                    borderColor: '#1091B4',
+                    backgroundColor: 'rgba(16,145,180,0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    yAxisID: 'yKwh'
+                },
+                {
+                    label: 'Jam Nyala',
+                    data: {{ data_olap.jamnyala|tojson }},
+                    borderColor: '#E67E22',
+                    backgroundColor: 'rgba(53,187,202,0.1)',
+                    fill: false,
+                    tension: 0.3,
+                    yAxisID: 'yJam'
+                }
+            ]
+        },
+        options: {
+            plugins: { legend: { display: true, position: 'bottom' } },
+            scales: {
+                yKwh: { type: 'linear', position: 'left', title: { display: true, text: 'kWh' } },
+                yJam: {
+                    type: 'linear', position: 'right',
+                    title: { display: true, text: 'Jam Nyala' },
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

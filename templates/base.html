@@ -1,0 +1,144 @@
+﻿<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>{% block title %}SIMON PLN{% endblock %}</title>
+    <link
+      href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}"
+      rel="stylesheet"
+    />
+    <link
+      href="{{ url_for('static', filename='css/style.css') }}"
+      rel="stylesheet"
+    />
+    <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  </head>
+  <body>
+    <div>
+      <!-- Sidebar -->
+      <nav class="sidebar d-flex flex-column justify-content-between">
+        <div>
+          <div class="logo">
+            <div class="d-flex align-items-start justify-content-between">
+              <div class="d-flex align-items-center gap-2">
+                <img
+                  src="{{ url_for('static', filename='images/logo_pln.png') }}"
+                  alt="Logo PLN"
+                  style="width: 40px; height: 40px"
+                />
+                <div
+                  class="fw-bold"
+                  style="color: var(--primary); font-size: 20px; line-height: 1.1"
+                >
+                  SIMON<br />PLN
+                </div>
+              </div>
+              <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Tutup sidebar">
+                &#9776;
+              </button>
+            </div>
+            <div class="text-muted mt-2" style="font-size: 11px">
+              Sistem Informasi Monitoring<br />Pembayaran Pelanggan
+            </div>
+          </div>
+          <ul class="nav flex-column mt-3">
+            <li class="nav-item">
+              <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">Dashboard</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if active_page == 'kelola_pelanggan' %}active{% endif %}" href="{{ url_for('kelola_pelanggan.index') }}">Kelola Pelanggan</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if active_page == 'monitoring' %}active{% endif %}" href="{{ url_for('monitoring.index') }}">Monitoring</a>
+            </li>
+            <!-- <li class="nav-item">
+              <a class="nav-link {% if active_page == 'pelanggan' %}active{% endif %}" href="#">Detail Pelanggan</a>
+            </li> -->
+            <li class="nav-item">
+              <a class="nav-link {% if active_page == 'pembayaran' %}active{% endif %}" href="{{ url_for('pembayaran.index') }}">Pembayaran</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if active_page == 'pertumbuhan' %}active{% endif %}" href="{{ url_for('pertumbuhan.index') }}">Pertumbuhan</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if active_page == 'history' %}active{% endif %}" href="{{ url_for('history.index') }}">History Pembayaran</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if active_page == 'riwayat_upload' %}active{% endif %}" href="{{ url_for('riwayat_upload.index') }}">Riwayat Upload</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if active_page == 'laporan' %}active{% endif %}" href="{{ url_for('laporan.index') }}">Laporan</a>
+            </li>
+            <!-- <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('penjualan.upload_olap_form') }}"> <i class="bi bi-upload"></i> Upload Data (Penjualan TM)</a>
+            </li> -->
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Tombol cadangan buat buka lagi sidebar -- cuma muncul saat sidebar tertutup -->
+      <button type="button" class="sidebar-reopen-btn" id="sidebarReopen" aria-label="Buka sidebar">
+        &#9776;
+      </button>
+
+      <!-- Main content -->
+      <div class="main-content" id="mainContent">
+        <div class="topbar d-flex justify-content-end align-items-center">
+          <div class="dropdown">
+            <button
+              class="btn dropdown-toggle d-flex align-items-center gap-2"
+              type="button"
+              id="userMenuDropdown"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              style="border: none; background: transparent;"
+            >
+              {{ current_user.nama if current_user.is_authenticated else '' }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenuDropdown">
+              <li><a class="dropdown-item" href="{{ url_for('pengaturan.index') }}">Pengaturan</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">Logout</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="p-4 content-scroll">
+          {% with messages = get_flashed_messages(with_categories=true) %} {% if
+          messages %} {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %} {% endif %} {% endwith %} {% block content %}{% endblock
+          %}
+        </div>
+      </div>
+    </div>
+    <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+    <script>
+      (function () {
+        const sidebar = document.querySelector('.sidebar');
+        const mainContent = document.getElementById('mainContent');
+        const toggleBtn = document.getElementById('sidebarToggle');
+        const reopenBtn = document.getElementById('sidebarReopen');
+
+        function applyState(collapsed) {
+          sidebar.classList.toggle('collapsed', collapsed);
+          mainContent.classList.toggle('expanded', collapsed);
+          reopenBtn.classList.toggle('visible', collapsed);
+        }
+
+        // Ingat status terakhir (buka/tutup) tiap kali pindah halaman
+        const saved = localStorage.getItem('simonpln_sidebar_collapsed') === 'true';
+        applyState(saved);
+
+        function toggle() {
+          const collapsed = !sidebar.classList.contains('collapsed');
+          applyState(collapsed);
+          localStorage.setItem('simonpln_sidebar_collapsed', collapsed);
+        }
+
+        toggleBtn.addEventListener('click', toggle);
+        reopenBtn.addEventListener('click', toggle);
+      })();
+    </script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

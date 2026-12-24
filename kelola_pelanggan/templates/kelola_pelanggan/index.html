@@ -1,0 +1,82 @@
+﻿{% extends "base.html" %}
+{% block title %}Kelola Pelanggan - SIMON PLN{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="fw-bold mb-0">Kelola Pelanggan</h2>
+  <div class="d-flex gap-2">
+    <!-- <form method="POST" action="{{ url_for('kelola_pelanggan.generate_sekarang') }}" onsubmit="return confirm('Generate tagihan bulan berjalan untuk semua pelanggan aktif?');">
+      <button type="submit" class="btn btn-outline-primary">Generate Sekarang</button>
+    </form> -->
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="GET" class="row g-2">
+      <div class="col-auto">
+        <input type="text" name="nama" class="form-control" placeholder="Cari nama pelanggan..." value="{{ nama_q }}">
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-secondary">Cari</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>IDPEL</th>
+          <th>Nama</th>
+          <th>Alamat</th>
+          <th>Tarif/Daya</th>
+          <th>Nominal Tagihan</th>
+          <th>Biasa bayar</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pagination.items %}
+        <tr>
+          <td>{{ p.id_pelanggan }}</td>
+          <td>{{ p.nama }}</td>
+          <td>{{ p.alamat or '-' }}</td>
+          <td>{{ p.tarip or '-' }} / {{ p.daya or '-' }} VA</td>
+          <td>Rp {{ "{:,.0f}".format(p.nominal_tagihan or 0) }}</td>
+          <td>Tgl {{ p.tanggal_jatuh_tempo }}</td>
+          <td>
+            {% if p.aktif %}
+              <span class="badge bg-success">Aktif</span>
+            {% else %}
+              <span class="badge bg-secondary">Nonaktif</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('kelola_pelanggan.edit', idpel=p.id_pelanggan) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-4">Belum ada data pelanggan.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer d-flex justify-content-between align-items-center">
+    <span class="text-muted">
+      Menampilkan {{ pagination.items|length }} dari {{ pagination.total }} pelanggan
+      {% if pagination.pages > 1 %} · Halaman {{ pagination.page }} dari {{ pagination.pages }}{% endif %}
+    </span>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('kelola_pelanggan.index', page=pagination.prev_num, nama=nama_q) }}"
+         class="btn btn-sm btn-outline-secondary {% if not pagination.has_prev %}disabled{% endif %}">&laquo;</a>
+      <a href="{{ url_for('kelola_pelanggan.index', page=pagination.next_num, nama=nama_q) }}"
+         class="btn btn-sm btn-outline-secondary {% if not pagination.has_next %}disabled{% endif %}">&raquo;</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

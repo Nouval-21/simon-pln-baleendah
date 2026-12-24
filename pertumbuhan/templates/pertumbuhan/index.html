@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Pertumbuhan - SIMON PLN{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="fw-bold mb-0">Pertumbuhan</h3>
+    {% if ada_data %}<p class="text-muted mb-0" style="font-size:13px;">Periode: {{ periode_label }}</p>{% endif %}
+  </div>
+  {% if ada_data %}
+  <form method="GET" class="d-flex align-items-center gap-2">
+    <select name="tahun" class="form-select form-select-sm" style="width:100px" onchange="this.form.submit()">
+      {% for t in tahun_list %}
+      <option value="{{ t }}" {% if t == tahun_sel %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+    <select name="bulan" class="form-select form-select-sm" style="width:110px" onchange="this.form.submit()">
+      {% for val, lbl in bulan_opsi %}
+      <option value="{{ val }}" {% if val == bulan_sel %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% endif %}
+</div>
+
+{% if not ada_data %}
+<div class="alert alert-warning">Belum ada data OLAP yang diupload.</div>
+{% else %}
+
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="card-stat">
+      <p class="fw-semibold mb-2">Tren Total Rekening (Rp) Antar Bulan</p>
+      <canvas id="chartTrenRp" height="70"></canvas>
+    </div>
+  </div>
+</div>
+
+{% if not has_prev %}
+<div class="alert alert-info">
+  Growth MoM baru bisa dihitung setelah ada data bulan sebelum periode ini.
+</div>
+{% else %}
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="card-stat">
+      <p class="fw-semibold mb-3">10 Pelanggan Naik Terbesar (MoM)</p>
+      <div class="table-responsive" style="max-height:320px; overflow-y:auto;">
+        <table class="table table-custom mb-0">
+          <thead><tr><th>Nama</th><th>kWh</th><th>Growth</th></tr></thead>
+          <tbody>
+            {% for g in naik %}
+            <tr>
+              <td>{{ g.nama }}<br><span class="text-muted" style="font-size:11px;">{{ g.id_pelanggan }}</span></td>
+              <td>{{ "{:,.0f}".format(g.kwh).replace(",", ".") }}</td>
+              <td class="text-success">▲ {{ "%+.1f"|format(g.growth) }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card-stat">
+      <p class="fw-semibold mb-3">10 Pelanggan Turun Terbesar (MoM)</p>
+      <div class="table-responsive" style="max-height:320px; overflow-y:auto;">
+        <table class="table table-custom mb-0">
+          <thead><tr><th>Nama</th><th>kWh</th><th>Growth</th></tr></thead>
+          <tbody>
+            {% for g in turun %}
+            <tr>
+              <td>{{ g.nama }}<br><span class="text-muted" style="font-size:11px;">{{ g.id_pelanggan }}</span></td>
+              <td>{{ "{:,.0f}".format(g.kwh).replace(",", ".") }}</td>
+              <td class="text-danger">▼ {{ "%+.1f"|format(g.growth) }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card-stat">
+      <p class="fw-semibold mb-3">Pertumbuhan per Golongan Tarif (MoM)</p>
+      <div class="table-responsive">
+        <table class="table table-custom mb-0">
+          <thead><tr><th>Tarif</th><th>kWh Bulan Ini</th><th>kWh Bulan Lalu</th><th>Growth</th></tr></thead>
+          <tbody>
+            {% for g in tarif_groups %}
+            <tr>
+              <td>{{ g.tarif }}</td>
+              <td>{{ "{:,.0f}".format(g.kwh_cur).replace(",", ".") }}</td>
+              <td>{{ "{:,.0f}".format(g.kwh_prev).replace(",", ".") }}</td>
+              <td>
+                {% if g.growth is not none %}
+                <span class="{% if g.growth >= 0 %}text-success{% else %}text-danger{% endif %}">
+                  {{ "▲" if g.growth >= 0 else "▼" }} {{ "%+.1f"|format(g.growth) }}%
+                </span>
+                {% else %}-{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if ada_data %}
+<script>
+  new Chart(document.getElementById('chartTrenRp'), {
+    type: 'bar',
+    data: {
+      labels: {{ trend | map(attribute="label") | list | tojson }},
+      datasets: [{
+        label: 'Total Rekening (Rp)',
+        data: {{ trend | map(attribute="rptag") | list | tojson }},
+        backgroundColor: '#E67E22',
+      }]
+    },
+    options: { plugins: { legend: { display: false } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Upload - SIMON PLN{% endblock %}
+
+{% block content %}
+<h3 class="fw-bold mb-3">Riwayat Upload</h3>
+
+<div class="card-stat">
+    <div class="table-responsive">
+        <table class="table table-custom mb-0">
+            <thead>
+                <tr><th>Periode</th><th>Nama File</th><th>Tanggal Upload</th><th>Status Upload</th></tr>
+            </thead>
+            <tbody>
+                {% for u in pagination.items %}
+                <tr>
+                    <td>{{ u.periode }}</td>
+                    <td>{{ u.nama_file }}</td>
+                    <td>{{ u.tanggal_upload | wib }}</td>
+                    <td>
+                        {% if u.status == "Berhasil" %}
+                            <span class="badge-lunas">● Berhasil</span>
+                        {% else %}
+                            <span class="badge-belum-lunas">● Gagal</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Belum ada riwayat upload.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <span class="text-muted" style="font-size:13px;">
+            Menampilkan {{ pagination.items|length }} dari {{ pagination.total }} riwayat
+            {% if pagination.pages > 1 %}· Halaman {{ pagination.page }} dari {{ pagination.pages }}{% endif %}
+        </span>
+        <div>
+            <a class="btn btn-sm btn-outline-secondary {% if not pagination.has_prev %}disabled{% endif %}"
+               href="{{ url_for('riwayat_upload.index', page=pagination.prev_num) }}">‹</a>
+            <a class="btn btn-sm btn-outline-secondary {% if not pagination.has_next %}disabled{% endif %}"
+               href="{{ url_for('riwayat_upload.index', page=pagination.next_num) }}">›</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

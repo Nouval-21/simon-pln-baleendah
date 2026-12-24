@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Pengaturan - SIMON PLN{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-3">Pengaturan</h3>
+
+<div class="card-stat" style="max-width: 480px;">
+    <p class="fw-semibold mb-3">Ganti Password</p>
+    <form method="POST">
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">Password Lama</label>
+            <div class="input-group">
+                <input type="password" name="password_lama" id="passwordLama" class="form-control" required>
+                <button type="button" class="btn btn-outline-secondary d-flex align-items-center justify-content-center toggle-eye" data-target="passwordLama" tabindex="-1" style="border-color: #ced4da;">
+                    <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">Password Baru</label>
+            <div class="input-group">
+                <input type="password" name="password_baru" id="passwordBaru" class="form-control" required minlength="8"
+                       pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}"
+                       title="Minimal 8 karakter, harus ada huruf besar, huruf kecil, dan angka">
+                <button type="button" class="btn btn-outline-secondary d-flex align-items-center justify-content-center toggle-eye" data-target="passwordBaru" tabindex="-1" style="border-color: #ced4da;">
+                    <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="text-muted" style="font-size:12px;">Minimal 8 karakter, kombinasi huruf besar, huruf kecil, dan angka.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" style="font-size:13px;">Konfirmasi Password Baru</label>
+            <div class="input-group">
+                <input type="password" name="password_baru_konfirmasi" id="passwordKonfirmasi" class="form-control" required minlength="8">
+                <button type="button" class="btn btn-outline-secondary d-flex align-items-center justify-content-center toggle-eye" data-target="passwordKonfirmasi" tabindex="-1" style="border-color: #ced4da;">
+                    <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan Password Baru</button>
+    </form>
+</div>
+
+<script>
+  const iconTerbuka = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  const iconTertutup = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><line x1="2" y1="2" x2="22" y2="22"/>';
+
+  document.querySelectorAll('.toggle-eye').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const targetId = btn.getAttribute('data-target');
+      const input = document.getElementById(targetId);
+      const icon = btn.querySelector('.eye-icon');
+      const isHidden = input.getAttribute('type') === 'password';
+      input.setAttribute('type', isHidden ? 'text' : 'password');
+      icon.innerHTML = isHidden ? iconTertutup : iconTerbuka;
+    });
+  });
+</script>
+{% endblock %}

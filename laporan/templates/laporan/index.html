@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Laporan - SIMON PLN{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-3">Laporan</h3>
+<form method="GET" class="card-stat mb-3">
+    <div class="row g-2 align-items-center">
+        <div class="col-auto">
+            <select name="periode" class="form-select" style="width:170px;">
+                <option value="">Periode</option>
+                {% for b in daftar_bulan %}
+                <option value="{{ b }}" {% if periode == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+        </div>
+        <div class="col-auto ms-auto">
+            <a href="{{ url_for('laporan.export_excel', periode=periode) }}" class="btn" style="background:#1FAA59;color:#fff;">Export Excel</a>
+            <a href="{{ url_for('laporan.export_pdf', periode=periode) }}" class="btn" style="background:#E4483E;color:#fff;">Export PDF</a>
+        </div>
+    </div>
+</form>
+
+{% if daftar_tahun|length > 0 %}
+<form method="GET" class="card-stat mb-3">
+    <input type="hidden" name="periode" value="{{ periode }}">
+    <div class="row g-2 align-items-end">
+        <div class="col-auto">
+            <label class="text-muted d-block" style="font-size:13px;">Export Rekap Tahunan (per pelanggan, kolom per bulan)</label>
+            <select name="tahun" class="form-select" style="width:130px;">
+                {% for th in daftar_tahun %}
+                <option value="{{ th }}" {% if th == tahun_dipilih %}selected{% endif %}>{{ th }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <a href="{{ url_for('laporan.export_rekap', tahun=tahun_dipilih) }}" class="btn" style="background:#1091B4;color:#fff;" id="btnExportRekap">Export Rekap Tahunan</a>
+        </div>
+    </div>
+</form>
+{% endif %}
+
+<div class="card-stat">
+    <div class="table-responsive">
+        <table class="table table-custom mb-0">
+            <thead>
+                <tr><th>IDPEL</th><th>Nama</th><th>Total Tagihan</th><th>Status</th><th>Terakhir Bayar</th></tr>
+            </thead>
+            <tbody>
+                {% for p in pagination.items %}
+                <tr>
+                    <td>{{ p.pelanggan.id_pelanggan }}</td>
+                    <td>{{ p.pelanggan.nama }}</td>
+                    <td>Rp {{ "{:,.0f}".format(p.tagihan).replace(",", ".") }}</td>
+                    <td>
+                        {% if p.status == "Lunas" %}
+                            <span class="badge-lunas">● Lunas</span>
+                        {% else %}
+                            <span class="badge-belum-lunas">● Belum Lunas</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ p.tanggal_bayar.strftime("%d %b %Y") if p.tanggal_bayar else "-" }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Tidak ada data.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <span class="text-muted" style="font-size:13px;">
+            Menampilkan {{ pagination.items|length }} dari {{ pagination.total }} pelanggan
+            {% if pagination.pages > 1 %}· Halaman {{ pagination.page }} dari {{ pagination.pages }}{% endif %}
+        </span>
+        <div>
+            <a class="btn btn-sm btn-outline-secondary {% if not pagination.has_prev %}disabled{% endif %}"
+               href="{{ url_for('laporan.index', page=pagination.prev_num, periode=periode) }}">‹</a>
+            <a class="btn btn-sm btn-outline-secondary {% if not pagination.has_next %}disabled{% endif %}"
+               href="{{ url_for('laporan.index', page=pagination.next_num, periode=periode) }}">›</a>
+        </div>
+    </div>
+</div>
+
+<script>
+  // Update link Export Rekap Tahunan begitu dropdown tahun diganti,
+  // tanpa perlu submit form / reload halaman.
+  document.querySelector('select[name="tahun"]').addEventListener('change', function () {
+    document.getElementById('btnExportRekap').href =
+      "{{ url_for('laporan.export_rekap') }}?tahun=" + this.value;
+  });
+</script>
+{% endblock %}

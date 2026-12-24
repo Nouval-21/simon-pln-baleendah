@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}Pembayaran - SIMON PLN{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold mb-0">Pembayaran</h3>
+  <a href="{{ url_for('upload_excel.index') }}" class="btn btn-primary btn-sm">&uarr; Unggah Data Bulanan</a>
+</div>
+
+{% if not ada_data %}
+<div class="alert alert-warning">Belum ada data pembayaran yang diupload.</div>
+{% else %}
+
+<form method="GET" class="card-stat mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-auto">
+      <label class="text-muted d-block" style="font-size:13px;">Dari Tanggal</label>
+      <input type="date" name="dari" class="form-control" value="{{ dari.isoformat() }}" style="width:170px">
+    </div>
+    <div class="col-auto">
+      <label class="text-muted d-block" style="font-size:13px;">Sampai Tanggal</label>
+      <input type="date" name="sampai" class="form-control" value="{{ sampai.isoformat() }}" style="width:170px">
+    </div>
+    <div class="col-auto">
+      <label class="text-muted d-block" style="font-size:13px;">Cari</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Nama / ID pelanggan" style="width:200px">
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">Terapkan</button>
+    </div>
+  </div>
+</form>
+
+<p class="text-muted mb-2" style="font-size:13px;">
+  Menampilkan data <strong>{{ dari.strftime("%d %b %Y") }}</strong> s/d <strong>{{ sampai.strftime("%d %b %Y") }}</strong>
+</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    <div class="card-stat">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="icon-circle bg-primary-soft">👥</div>
+        <span class="text-muted" style="font-size:13px;">Total Pelanggan</span>
+      </div>
+      <div class="fs-3 fw-semibold">{{ "{:,}".format(total_pelanggan).replace(",", ".") }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card-stat">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="icon-circle bg-success-soft">✔</div>
+        <span class="text-muted" style="font-size:13px;">Sudah Bayar</span>
+      </div>
+      <div class="fs-3 fw-semibold">{{ "{:,}".format(sudah_bayar).replace(",", ".") }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card-stat">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="icon-circle bg-danger-soft">⚠</div>
+        <span class="text-muted" style="font-size:13px;">Belum Bayar</span>
+      </div>
+      <div class="fs-3 fw-semibold">{{ "{:,}".format(belum_bayar).replace(",", ".") }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card-stat">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="icon-circle bg-secondary-soft">💰</div>
+        <span class="text-muted" style="font-size:13px;">Total Tunggakan</span>
+      </div>
+      <div class="fs-4 fw-semibold">Rp {{ "{:,.0f}".format(total_tunggakan).replace(",", ".") }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-8">
+    <div class="card-stat">
+      <p class="text-muted mb-2" style="font-size:13px;">Nominal Pembayaran per Bulan &mdash; Tahun {{ tahun_chart }}</p>
+      <canvas id="lineChart" height="90"></canvas>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-stat text-center">
+      <p class="text-muted mb-2" style="font-size:13px;">Lunas vs Belum Lunas</p>
+      <div style="position:relative;">
+        <canvas id="donutChart" height="130"></canvas>
+        <div id="donutCenterText" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; pointer-events:none;">
+          <div style="font-size:20px; font-weight:700; color:#1e2a38;" id="donutPercent"></div>
+          <div style="font-size:11px; color:#6b7684;">Lunas</div>
+        </div>
+      </div>
+      <div class="d-flex justify-content-center gap-3 mt-2" style="font-size:12px;">
+        <span><span style="display:inline-block; width:10px; height:10px; background:#0b6e85; border-radius:2px;"></span> Lunas ({{ sudah_bayar }})</span>
+        <span><span style="display:inline-block; width:10px; height:10px; background:#a8dce8; border-radius:2px;"></span> Belum Lunas ({{ belum_bayar }})</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="card-stat">
+      <p class="text-muted mb-2" style="font-size:13px;">Jumlah Pembayaran per Bulan &mdash; Tahun {{ tahun_chart }}</p>
+      <canvas id="barChart" height="60"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="card-stat">
+      <p class="fw-semibold mb-3">10 Pelanggan Naik Terbesar</p>
+      {% if naik_tagihan|length == 0 %}
+      <p class="text-muted text-center py-4" style="font-size:13px;">Growth MoM baru bisa dihitung setelah ada data 2 bulan.</p>
+      {% else %}
+      <div class="table-responsive" style="max-height:320px; overflow-y:auto;">
+        <table class="table table-custom mb-0">
+          <thead><tr><th>Nama</th><th>Tagihan</th><th>Growth</th></tr></thead>
+          <tbody>
+            {% for g in naik_tagihan %}
+            <tr>
+              <td>{{ g.nama }}<br><span class="text-muted" style="font-size:11px;">{{ g.id_pelanggan }}</span></td>
+              <td>Rp {{ "{:,.0f}".format(g.tagihan).replace(",", ".") }}</td>
+              <td class="text-success">▲ {{ "%+.1f"|format(g.growth) }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card-stat">
+      <p class="fw-semibold mb-3">10 Pelanggan Turun Terbesar</p>
+      {% if turun_tagihan|length == 0 %}
+      <p class="text-muted text-center py-4" style="font-size:13px;">Growth MoM baru bisa dihitung setelah ada data 2 bulan.</p>
+      {% else %}
+      <div class="table-responsive" style="max-height:320px; overflow-y:auto;">
+        <table class="table table-custom mb-0">
+          <thead><tr><th>Nama</th><th>Tagihan</th><th>Growth</th></tr></thead>
+          <tbody>
+            {% for g in turun_tagihan %}
+            <tr>
+              <td>{{ g.nama }}<br><span class="text-muted" style="font-size:11px;">{{ g.id_pelanggan }}</span></td>
+              <td>Rp {{ "{:,.0f}".format(g.tagihan).replace(",", ".") }}</td>
+              <td class="text-danger">▼ {{ "%+.1f"|format(g.growth) }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card-stat">
+  <p class="fw-semibold mb-3">Monitoring Terkini ({{ monitoring_terkini|length }} pelanggan menunggak)</p>
+  {% if monitoring_terkini|length == 0 %}
+  <p class="text-muted text-center py-4" style="font-size:13px;">Tidak ada tunggakan di rentang tanggal ini.</p>
+  {% else %}
+  <div class="table-responsive" style="max-height:460px; overflow-y:auto;">
+    <table class="table table-custom mb-0">
+      <thead style="position:sticky; top:0; background:#fff; z-index:1;">
+        <tr>
+          <th>Nama</th><th>Status</th><th>Rentang Bulan Nunggak</th><th>Jumlah Bulan</th>
+          <th>Total Tunggakan</th><th>Biasa Bayar</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in monitoring_terkini %}
+        <tr>
+          <td>
+            {{ m.pembayaran.pelanggan.nama }}<br>
+            <span class="text-muted" style="font-size:11px;">{{ m.pembayaran.pelanggan.id_pelanggan }}</span>
+          </td>
+          <td>
+            {% if m.jumlah_bulan_nunggak > 1 %}
+            <span class="badge-belum-lunas">● Belum Lunas {{ m.jumlah_bulan_nunggak }} bulan</span>
+            {% else %}
+            <span class="badge-belum-lunas">● Belum Lunas</span>
+            {% endif %}
+          </td>
+          <td>{{ m.rentang_bulan }}</td>
+          <td>{{ m.jumlah_bulan_nunggak }}</td>
+          <td>Rp {{ "{:,.0f}".format(m.total_tunggakan_pelanggan).replace(",", ".") }}</td>
+          <td>{{ m.biasa_bayar_tanggal }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('pembayaran.tandai_lunas', id_pembayaran=m.pembayaran.id) }}">
+              <button type="submit" class="btn btn-sm btn-outline-success">Tandai Lunas</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if ada_data %}
+<script>
+  const bulanLabels = [{% for b, v in nominal_per_bulan %}"{{ b }}",{% endfor %}];
+  const nominalData = [{% for b, v in nominal_per_bulan %}{{ v }},{% endfor %}];
+  const jumlahLabels = [{% for b, v in jumlah_per_bulan %}"{{ b }}",{% endfor %}];
+  const jumlahData = [{% for b, v in jumlah_per_bulan %}{{ v }},{% endfor %}];
+
+  new Chart(document.getElementById('lineChart'), {
+      type: 'line',
+      data: { labels: bulanLabels, datasets: [{ label: 'Nominal', data: nominalData, borderColor: '#1091B4', backgroundColor: 'rgba(16,145,180,0.1)', fill: true, tension: 0.3 }] },
+      options: { plugins: { legend: { display: false } } }
+  });
+
+  const sudahBayar = {{ sudah_bayar }};
+  const belumBayar = {{ belum_bayar }};
+  const totalBayar = sudahBayar + belumBayar;
+  const persenLunas = totalBayar > 0 ? ((sudahBayar / totalBayar) * 100).toFixed(1) : 0;
+  document.getElementById('donutPercent').textContent = persenLunas + '%';
+
+  new Chart(document.getElementById('donutChart'), {
+      type: 'doughnut',
+      data: { labels: ['Lunas', 'Belum Lunas'], datasets: [{ data: [sudahBayar, belumBayar], backgroundColor: ['#0B6E85', '#A8DCE8'], borderWidth: 2, borderColor: '#ffffff' }] },
+      options: {
+          plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: function(context) {
+                  const value = context.parsed;
+                  const pct = totalBayar > 0 ? ((value / totalBayar) * 100).toFixed(1) : 0;
+                  return context.label + ': ' + value + ' (' + pct + '%)';
+              } } }
+          },
+          cutout: '65%'
+      }
+  });
+
+  new Chart(document.getElementById('barChart'), {
+      type: 'bar',
+      data: { labels: jumlahLabels, datasets: [{ label: 'Jumlah', data: jumlahData, backgroundColor: '#1091B4', borderRadius: 6 }] },
+      options: { plugins: { legend: { display: false } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

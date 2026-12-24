@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - SIMON PLN{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold mb-0">Dashboard</h3>
+  {% if ada_data %}
+  <form method="GET" class="d-flex align-items-center gap-2">
+    <label class="text-muted" style="font-size:13px;">Periode:</label>
+    <select name="tahun" class="form-select form-select-sm" style="width:100px" onchange="this.form.submit()">
+      {% for t in tahun_list %}
+      <option value="{{ t }}" {% if t == tahun_sel %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+    <select name="bulan" class="form-select form-select-sm" style="width:110px" onchange="this.form.submit()">
+      {% for val, lbl in bulan_opsi %}
+      <option value="{{ val }}" {% if val == bulan_sel %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% endif %}
+</div>
+
+{% if not ada_data %}
+<div class="alert alert-warning">
+  Belum ada data OLAP yang diupload. Silakan
+  <a href="{{ url_for('penjualan.upload_olap_form') }}">upload data OLAP</a> terlebih dahulu.
+</div>
+{% else %}
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    <div class="card-stat">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="icon-circle bg-primary-soft">⚡</div>
+        <span class="text-muted" style="font-size:13px;">Total Pemakaian (kWh)</span>
+      </div>
+      <div class="fs-3 fw-semibold">{{ "{:,.0f}".format(cur.kwh).replace(",", ".") }}</div>
+      <div style="font-size:12px;">
+        MoM
+        {% if mom_kwh is not none %}
+          <span class="{% if mom_kwh >= 0 %}text-success{% else %}text-danger{% endif %}">
+            {{ "▲" if mom_kwh >= 0 else "▼" }} {{ "%+.1f"|format(mom_kwh) }}%
+          </span>
+        {% else %}<span class="text-muted">-</span>{% endif %}
+        &nbsp;YoY
+        {% if yoy_kwh is not none %}
+          <span class="{% if yoy_kwh >= 0 %}text-success{% else %}text-danger{% endif %}">
+            {{ "▲" if yoy_kwh >= 0 else "▼" }} {{ "%+.1f"|format(yoy_kwh) }}%
+          </span>
+        {% else %}<span class="text-muted">-</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card-stat">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="icon-circle bg-secondary-soft">💰</div>
+        <span class="text-muted" style="font-size:13px;">Total Rekening (Rp)</span>
+      </div>
+      <div class="fs-4 fw-semibold">Rp {{ "{:,.0f}".format(cur.rptag).replace(",", ".") }}</div>
+      <div style="font-size:12px;">
+        MoM
+        {% if mom_rp is not none %}
+          <span class="{% if mom_rp >= 0 %}text-success{% else %}text-danger{% endif %}">
+            {{ "▲" if mom_rp >= 0 else "▼" }} {{ "%+.1f"|format(mom_rp) }}%
+          </span>
+        {% else %}<span class="text-muted">-</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card-stat">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="icon-circle bg-info-soft">👥</div>
+        <span class="text-muted" style="font-size:13px;">Jumlah Pelanggan TM</span>
+      </div>
+      <div class="fs-3 fw-semibold">{{ jumlah_pelanggan_tm }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card-stat">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="icon-circle bg-danger-soft">💳</div>
+        <span class="text-muted" style="font-size:13px;">Tagihan Belum Lunas</span>
+      </div>
+      <div class="fs-4 fw-semibold">Rp {{ "{:,.0f}".format(tagihan_belum_lunas_rp).replace(",", ".") }}</div>
+      <div class="text-muted" style="font-size:12px;">{{ tagihan_belum_lunas_jumlah }} dari {{ cur.jumlah }} pelanggan</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card-stat">
+      <p class="fw-semibold mb-2">Tren Pemakaian kWh Antar Bulan</p>
+      <canvas id="chartTrenKwh" height="90"></canvas>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card-stat">
+      <p class="fw-semibold mb-2">Pertumbuhan Pendapatan (Rp) vs Bulan Lalu</p>
+      <canvas id="chartGrowthRp" height="90"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-12">
+    <div class="card-stat">
+      <p class="fw-semibold mb-2">Komposisi per Golongan Tarif</p>
+      <div class="table-responsive">
+        <table class="table table-custom mb-0">
+          <thead>
+            <tr><th>Tarif</th><th>Pelanggan</th><th>kWh</th><th>% Total</th><th>MoM</th></tr>
+          </thead>
+          <tbody>
+            {% for g in tarif_groups %}
+            <tr>
+              <td>{{ g.tarif }}</td>
+              <td>{{ g.jumlah }}</td>
+              <td>{{ "{:,.0f}".format(g.kwh).replace(",", ".") }}</td>
+              <td>{{ "%.1f"|format(g.pct_total) }}%</td>
+              <td>
+                {% if g.mom is not none %}
+                  <span class="{% if g.mom >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    {{ "▲" if g.mom >= 0 else "▼" }} {{ "%+.1f"|format(g.mom) }}%
+                  </span>
+                {% else %}-{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if ada_data %}
+<script>
+  new Chart(document.getElementById('chartTrenKwh'), {
+    type: 'line',
+    data: {
+      labels: {{ trend | map(attribute="label") | list | tojson }},
+      datasets: [{
+        label: 'Pemakaian (kWh)',
+        data: {{ trend | map(attribute="kwh") | list | tojson }},
+        borderColor: '#1091B4',
+        backgroundColor: 'rgba(16,145,180,0.1)',
+        fill: true,
+        tension: 0.3,
+      }]
+    },
+    options: { plugins: { legend: { display: false } } }
+  });
+
+  const growthLabels = {{ growth_rp_trend | map(attribute="label") | list | tojson }};
+  const growthValues = {{ growth_rp_trend | map(attribute="selisih") | list | tojson }};
+  new Chart(document.getElementById('chartGrowthRp'), {
+    type: 'bar',
+    data: {
+      labels: growthLabels,
+      datasets: [{
+        label: 'Selisih Pendapatan (Rp)',
+        data: growthValues,
+        backgroundColor: growthValues.map(v => v === null ? '#B4B2A9' : (v >= 0 ? '#2E9E5B' : '#D64545')),
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { y: { ticks: { callback: v => (v/1e6).toFixed(0) + ' jt' } } }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

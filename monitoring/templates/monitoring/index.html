@@ -1,0 +1,157 @@
+{% extends "base.html" %} {% block title %}Monitoring - SIMON PLN{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-3">Monitoring</h3>
+
+<form method="GET" class="card-stat mb-3">
+  <div class="row g-2 align-items-center">
+    <div class="col-auto">
+      <input
+        type="text"
+        name="nama"
+        value="{{ nama_q }}"
+        class="form-control"
+        placeholder="🔍 Cari Nama"
+        style="width: 180px"
+      />
+    </div>
+    <div class="col-auto">
+      <input
+        type="text"
+        name="idpel"
+        value="{{ idpel_q }}"
+        class="form-control"
+        placeholder="🔍 Cari IDPEL"
+        style="width: 180px"
+      />
+    </div>
+    <div class="col-auto">
+      <select name="periode" class="form-select" style="width: 150px">
+        <option value="">Periode</option>
+        {% for b in daftar_bulan %}
+        <option value="{{ b }}" {% if periode == b %}selected{% endif %}>
+          {{ b }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <select name="status" class="form-select" style="width: 150px">
+        <option value="">Status</option>
+        <option value="Lunas" {% if status == "Lunas" %}selected{% endif %}>
+          Lunas
+        </option>
+        <option value="Belum Lunas" {% if status == "Belum Lunas" %}selected{% endif %}>Belum Lunas</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">Filter</button>
+    </div>
+    <div class="col-auto ms-auto">
+      <a href="{{ url_for('upload_excel.index') }}" class="btn btn-primary"
+        >Upload Excel</a
+      >
+      <button
+        type="submit"
+        formaction="{{ url_for('monitoring.blast_email_view') }}"
+        formmethod="POST"
+        class="btn btn-secondary-yellow"
+        onclick="
+          return confirm(
+            'Kirim email ke semua pelanggan yang cocok filter saat ini?',
+          );
+        "
+      >
+        Blast Email
+      </button>
+    </div>
+  </div>
+</form>
+
+<div class="card-stat">
+  <div class="table-responsive">
+    <table class="table table-custom mb-0">
+      <thead>
+        <tr>
+          <th>IDPEL</th>
+          <th>Nama</th>
+          <th>Status</th>
+          <th>Tagihan</th>
+          <th>Detail</th>
+          <th>Email</th>
+          <th>WA</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pagination.items %}
+        <tr>
+          <td>{{ p.pelanggan.id_pelanggan }}</td>
+          <td>{{ p.pelanggan.nama }}</td>
+          <td>
+            {% if p.status == "Lunas" %}
+            <span class="badge-lunas">● Lunas</span>
+            {% else %}
+            <span class="badge-belum-lunas">● Belum Lunas</span>
+            {% endif %}
+          </td>
+          <td>Rp {{ "{:,.0f}".format(p.tagihan).replace(",", ".") }}</td>
+          <td>
+            <a
+              href="{{ url_for('pelanggan.detail', idpel=p.pelanggan.id_pelanggan) }}"
+              >👁</a
+            >
+          </td>
+          <td>
+            <form
+              method="POST"
+              action="{{ url_for('monitoring.kirim_email_view', idpel=p.pelanggan.id_pelanggan) }}"
+              onclick="return confirm('Kirim email ke {{ p.pelanggan.nama }}?');"
+            >
+              <button
+                type="submit"
+                class="btn btn-sm p-0 border-0 bg-transparent"
+                title="Kirim email"
+              >
+                📧
+              </button>
+            </form>
+          </td>
+          <td>
+            {% set wa_url = link_wa_tagihan(p.pelanggan, p) %}
+            {% if wa_url %}
+            <a href="{{ wa_url }}" target="_blank" title="Kirim WA ke {{ p.pelanggan.nama }}">💬</a>
+            {% else %}
+            <span class="text-muted" title="Nomor WA belum diisi">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center text-muted py-4">
+            Tidak ada data yang cocok dengan filter.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <span class="text-muted" style="font-size: 13px">
+      Menampilkan {{ pagination.items|length }} dari {{ pagination.total }}
+      pelanggan {% if pagination.pages > 1 %}· Halaman {{ pagination.page }}
+      dari {{ pagination.pages }}{% endif %}
+    </span>
+    <div>
+      <a
+        class="btn btn-sm btn-outline-secondary {% if not pagination.has_prev %}disabled{% endif %}"
+        href="{{ url_for('monitoring.index', page=pagination.prev_num, periode=periode, status=status, nama=nama_q, idpel=idpel_q) }}"
+        >‹</a
+      >
+      <a
+        class="btn btn-sm btn-outline-secondary {% if not pagination.has_next %}disabled{% endif %}"
+        href="{{ url_for('monitoring.index', page=pagination.next_num, periode=periode, status=status, nama=nama_q, idpel=idpel_q) }}"
+        >›</a
+      >
+    </div>
+  </div>
+</div>
+{% endblock %}
